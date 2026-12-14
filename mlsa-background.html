@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050a18">
+  <title>MLSA — Three.js Background</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #050a18;
+      color: #e6edf7;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --panel: rgba(8, 15, 33, .62);
+      --line: rgba(255, 255, 255, .13);
+      --muted: #9aa8bf;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { background: #050a18; transition: background .8s ease; }
+    body.day { background: #e6f1fd; color: #12233f; color-scheme: light; --panel: rgba(243, 249, 255, .67); --line: rgba(15, 35, 70, .16); --muted: #546786; }
+    #world { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+    .aurora { position: fixed; z-index: 0; width: 30rem; height: 30rem; border-radius: 50%; filter: blur(80px); opacity: .13; pointer-events: none; animation: drift 24s ease-in-out infinite; }
+    .aurora.one { left: -12rem; top: 5rem; background: #00a4ef; }
+    .aurora.two { right: -10rem; top: 40%; width: 28rem; height: 28rem; background: #ffb900; animation-duration: 30s; animation-direction: reverse; }
+    .aurora.three { left: 30%; bottom: -9rem; width: 26rem; height: 26rem; background: #7fba00; animation-duration: 27s; }
+    @keyframes drift { 0%, 100% { transform: translate3d(0,0,0) scale(1); } 33% { transform: translate3d(6vw,-4vh,0) scale(1.15); } 66% { transform: translate3d(-5vw,5vh,0) scale(.9); } }
+    .vignette { pointer-events: none; position: fixed; inset: 0; background: radial-gradient(ellipse at center, transparent 38%, rgba(0, 3, 14, .22) 100%); }
+    body.day .vignette { background: radial-gradient(ellipse at center, transparent 48%, rgba(58, 103, 163, .12) 100%); }
+    .topbar { position: fixed; z-index: 2; inset: 22px 24px auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; pointer-events: none; }
+    .brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; pointer-events: auto; }
+    .mark { width: 34px; height: 34px; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 2px; transform: rotate(-4deg); }
+    .mark i { display: block; border-radius: 2px; }
+    .mark i:nth-child(1) { background: #f25022; } .mark i:nth-child(2) { background: #7fba00; }
+    .mark i:nth-child(3) { background: #00a4ef; } .mark i:nth-child(4) { background: #ffb900; }
+    .brand-name { font-size: 13px; font-weight: 800; letter-spacing: .13em; }
+    .actions { display: flex; gap: 8px; pointer-events: auto; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    .control { border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; background: var(--panel); backdrop-filter: blur(14px); font-size: 12px; font-weight: 650; transition: background .2s, transform .2s, border-color .2s; }
+    .control:hover { transform: translateY(-1px); border-color: rgba(79, 182, 255, .55); }
+    .control[aria-pressed="true"] { border-color: rgba(79, 182, 255, .7); background: rgba(0, 120, 212, .24); }
+    .intro { position: fixed; z-index: 1; left: clamp(24px, 8vw, 124px); top: 50%; width: min(390px, 38vw); transform: translateY(-50%); pointer-events: none; text-shadow: 0 2px 24px rgba(0, 0, 0, .23); }
+    body.day .intro { text-shadow: 0 1px 18px rgba(234, 243, 253, .8); }
+    .eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 17px; color: #66c8ff; font-size: 11px; font-weight: 800; letter-spacing: .19em; text-transform: uppercase; }
+    body.day .eyebrow { color: #0068bc; }
+    .eyebrow::before { content: ""; width: 23px; height: 1px; background: currentColor; }
+    h1 { margin: 0; max-width: 430px; font-size: clamp(38px, 6vw, 76px); line-height: .98; letter-spacing: -.065em; font-weight: 780; }
+    .description { max-width: 350px; margin: 19px 0 0; color: #c2cce0; font-size: 15px; line-height: 1.7; }
+    body.day .description { color: #44587a; }
+    .hint { margin-top: 24px; color: var(--muted); font-size: 11px; letter-spacing: .04em; }
+    .bottom { position: fixed; z-index: 2; inset: auto 24px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; pointer-events: none; }
+    .scene-nav { display: flex; flex-wrap: wrap; gap: 7px; pointer-events: auto; }
+    .scene-nav .control { padding: 8px 12px; font-size: 11px; }
+    .signature { color: var(--muted); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    @media (max-width: 680px) {
+      .topbar { inset: 15px 15px auto; }
+      .brand-name { font-size: 11px; }
+      .control { padding: 8px 11px; }
+      .intro { top: 34%; left: 24px; width: min(340px, calc(100vw - 48px)); }
+      h1 { font-size: clamp(40px, 12vw, 62px); }
+      .description { font-size: 13px; max-width: 310px; }
+      .bottom { inset: auto 14px 15px; align-items: flex-end; }
+      .scene-nav { max-width: 290px; }
+      .scene-nav .control { padding: 7px 10px; }
+      .signature { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      .aurora { animation: none; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="world" aria-label="Animated MLSA Three.js background"></canvas>
+  <div class="aurora one" aria-hidden="true"></div>
+  <div class="aurora two" aria-hidden="true"></div>
+  <div class="aurora three" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="MLSA SZABIST">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="brand-name">MLSA SZABIST</span>
+    </a>
+    <div class="actions">
+      <button class="control" id="theme" type="button" aria-pressed="false">☼ Day mode</button>
+      <button class="control" id="quality" type="button" aria-pressed="true">✦ High detail</button>
+    </div>
+  </header>
+  <main class="intro">
+    <p class="eyebrow" id="eyebrow">Microsoft Learn Student Ambassadors</p>
+    <h1 id="title">Build what’s next.</h1>
+    <p class="description" id="description">A living 3D world inspired by the MLSA SZABIST website — shifting light, particles, and forms respond to your movement.</p>
+    <p class="hint">Move your pointer · Scroll to travel through the scene</p>
+  </main>
+  <footer class="bottom">
+    <nav class="scene-nav" aria-label="Background scenes">
+      <button class="control scene-button" data-scene="home" aria-pressed="true">Home</button>
+      <button class="control scene-button" data-scene="events" aria-pressed="false">Events</button>
+      <button class="control scene-button" data-scene="team" aria-pressed="false">Team</button>
+      <button class="control scene-button" data-scene="sponsors" aria-pressed="false">Sponsors</button>
+      <button class="control scene-button" data-scene="community" aria-pressed="false">Community</button>
+      <button class="control scene-button" data-scene="portal" aria-pressed="false">Portal</button>
+    </nav>
+    <span class="signature">Digital minds · Real impact</span>
+  </footer>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    const color = (hex) => new THREE.Color(hex);
+    const BRAND = ['#F25022', '#7FBA00', '#00A4EF', '#FFB900'];
+    const PALETTES = {
+      night: { home: ['#00A4EF', '#8B5CF6'], events: ['#00A4EF', '#10B981'], team: ['#F25022', '#EC4899'], sponsors: ['#FFB900', '#F25022'], community: ['#7FBA00', '#00A4EF'], portal: ['#00A4EF', '#6366F1'] },
+      day: { home: ['#2F8BFF', '#8B5CF6'], events: ['#2B8CFF', '#10B981'], team: ['#F0476F', '#D946EF'], sponsors: ['#F59E0B', '#EF4444'], community: ['#22A06B', '#0EA5E9'], portal: ['#3B82F6', '#6366F1'] }
+    };
+    const copy = {
+      home: ['Microsoft Learn Student Ambassadors', 'Build what’s next.', 'A living 3D world inspired by the MLSA SZABIST website — shifting light, particles, and forms respond to your movement.'],
+      events: ['Learn · Connect · Create', 'Make it an event.', 'Glowing tickets drift through a field of color, bringing the energy of the next meetup to life.'],
+      team: ['People make the difference', 'Better, together.', 'A living network of nodes and connections rotates in a field of light.'],
+      sponsors: ['Powered by community', 'Ideas take shape.', 'Floating crystalline forms catch the light as the scene moves around you.'],
+      community: ['A connected community', 'One world. Many paths.', 'A dotted globe, orbiting satellites, and flowing rings represent a community without borders.'],
+      portal: ['Your next chapter', 'Step into what’s next.', 'Concentric energy rings frame a luminous core — the gateway to the MLSA community.']
+    };
+    const NIGHT = color('#050A18'), DAY = color('#E6F1FD');
+    const NIGHT_TOP = color('#04081A'), DAY_TOP = color('#A9CFF6');
+    const NIGHT_BOTTOM = color('#0C1738'), DAY_BOTTOM = color('#F3F9FF');
+    const MOON = color('#BCD6FF'), SUN = color('#FFB020');
+    const activeColorA = color(PALETTES.night.home[0]), activeColorB = color(PALETTES.night.home[1]);
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let quality = innerWidth < 768 || (navigator.hardwareConcurrency || 8) <= 4 ? 'low' : 'high';
+    let isDay = false;
+    let mode = 'home';
+    const pointer = new THREE.Vector2();
+    const state = { progress: 0, warp: 0, day: 0 };
+    const canvas = document.querySelector('#world');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality === 'high', alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 1.6 : 1));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 80);
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .7, .85, .3);
+    composer.addPass(bloom);
+    camera.position.set(0, 0, 9);
+    const clock = new THREE.Clock();
+    const damp = (a, b, lambda, dt) => THREE.MathUtils.damp(a, b, lambda, dt);
+
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(240, 140), new THREE.ShaderMaterial({
+      uniforms: { top: { value: color('#04081A') }, bottom: { value: color('#0C1738') } },
+      vertexShader: 'varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying vec2 vUv; void main(){gl_FragColor=vec4(mix(bottom,top,smoothstep(0.0,1.0,vUv.y)),1.0);}',
+      depthWrite: false, depthTest: false
+    }));
+    sky.renderOrder = -10;
+    scene.add(sky);
+
+    const celestial = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.ShaderMaterial({
+      uniforms: { tint: { value: color('#BCD6FF') } },
+      vertexShader: 'varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader: `uniform vec3 tint; varying vec2 vUv; void main(){
+        vec2 p=vUv-.5; float d=length(p)*2.0; float core=smoothstep(.2,.16,d);
+        float glow=exp(-d*3.4)*.85; float a=clamp(core+glow*(1.0-core),0.0,1.0)*(1.0-smoothstep(.85,1.0,d));
+        gl_FragColor=vec4(mix(tint,vec3(1.0),core*.55),a);
+      }`,
+      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+    }));
+    celestial.renderOrder = -9;
+    scene.add(celestial);
+
+    scene.add(new THREE.AmbientLight(0xffffff, .6));
+    const backgroundColor = NIGHT.clone();
+    scene.background = backgroundColor;
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    keyLight.position.set(3, 5, 6); scene.add(keyLight);
+    const blueLight = new THREE.PointLight('#00A4EF', 60, 30); blueLight.position.set(-4, -2, 5); scene.add(blueLight);
+    const goldLight = new THREE.PointLight('#FFB900', 35, 30); goldLight.position.set(5, 3, 3); scene.add(goldLight);
+
+    const waveVertex = `
+      uniform float time; uniform float flip; uniform float pixelRatio; attribute float randomSize;
+      varying float height; varying float depth;
+      void main(){
+        vec3 p=position;
+        float w=sin(p.x*.28+time*.55)*.7+sin(p.z*.42+time*.42)*.6+sin(p.x*.6+p.z*.35+time*.3)*.55;
+        p.y=w*flip; height=w; vec4 mv=modelViewMatrix*vec4(p,1.0); depth=-mv.z;
+        gl_PointSize=(2.0+randomSize*2.2)*pixelRatio*(24.0/depth);
+        gl_Position=projectionMatrix*mv;
+      }`;
+    const waveFragment = `
+      uniform vec3 firstColor; uniform vec3 secondColor; uniform float dayMix; uniform float alpha;
+      varying float height; varying float depth;
+      void main(){
+        float d=length(gl_PointCoord-.5); if(d>.5) discard;
+        float a=smoothstep(.5,.05,d); vec3 col=mix(firstColor,secondColor,smoothstep(-1.2,1.4,height));
+        float fade=smoothstep(55.0,14.0,depth); col*=mix(.7+height*.25,.95,dayMix);
+        gl_FragColor=vec4(col,a*fade*alpha);
+      }`;
+    const waves = [];
+    function makeWave(flip, yOffset, colors) {
+      const nx = quality === 'high' ? 170 : 110, nz = quality === 'high' ? 90 : 60;
+      const positions = new Float32Array(nx * nz * 3), sizes = new Float32Array(nx * nz);
+      let n = 0;
+      for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) {
+        positions[n * 3] = (x / (nx - 1) - .5) * 70;
+        positions[n * 3 + 2] = 6 - (z / (nz - 1)) * 45;
+        sizes[n] = Math.random(); n++;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('randomSize', new THREE.BufferAttribute(sizes, 1));
+      const material = new THREE.ShaderMaterial({
+        uniforms: { time: { value: 0 }, flip: { value: flip }, pixelRatio: { value: renderer.getPixelRatio() }, firstColor: { value: color(colors[0]) }, secondColor: { value: color(colors[1]) }, dayMix: { value: 0 }, alpha: { value: .7 } },
+        vertexShader: waveVertex, fragmentShader: waveFragment, transparent: true, depthWrite: false,
+        blending: isDay ? THREE.NormalBlending : THREE.AdditiveBlending
+      });
+      const points = new THREE.Points(geometry, material);
+      points.frustumCulled = false;
+      scene.add(points); waves.push({ points, material, yOffset, flip });
+    }
+    makeWave(1, -3.4, PALETTES.night.home);
+    if (quality === 'high') makeWave(-1, 3.8, PALETTES.night.home);
+
+    const starCount = quality === 'high' ? 240 : 110;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPositions[i * 3] = (Math.random() - .5) * 26;
+      starPositions[i * 3 + 1] = (Math.random() - .5) * 26;
+      starPositions[i * 3 + 2] = -7 - Math.random() * 8;
+    }
+    const starGeometry = new THREE.BufferGeometry();
+    starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: '#9ad8ff', size: quality === 'high' ? .055 : .045, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending }));
+    scene.add(stars);
+
+    const groups = {};
+    for (const name of Object.keys(copy)) { groups[name] = new THREE.Group(); scene.add(groups[name]); }
+    const rounded = (parent, position, dimensions, hex, options = {}) => {
+      const mesh = new THREE.Mesh(
+        new RoundedBoxGeometry(...dimensions, 4, .14),
+        new THREE.MeshPhysicalMaterial({ color: hex, emissive: hex, emissiveIntensity: options.emissive ?? .25, roughness: options.roughness ?? .28, metalness: options.metalness ?? .15, clearcoat: 1, transparent: options.opacity !== undefined, opacity: options.opacity ?? 1 })
+      );
+      mesh.position.set(...position); parent.add(mesh); return mesh;
+    };
+    const basic = (hex, options = {}) => new THREE.MeshBasicMaterial({ color: hex, transparent: !!options.opacity, opacity: options.opacity ?? 1, wireframe: !!options.wireframe, blending: options.additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: options.depthWrite ?? true });
+    const torus = (parent, radius, thickness, hex, opacity = 1, material = null) => {
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, thickness, 8, 140), material || basic(hex, { opacity, depthWrite: opacity >= 1 }));
+      parent.add(mesh); return mesh;
+    };
+
+    const home = groups.home;
+    const logo = new THREE.Group(); home.add(logo);
+    const logoBlocks = [];
+    const tilePositions = [[-.85,.85], [.85,.85], [-.85,-.85], [.85,-.85]];
+    tilePositions.forEach((p, i) => logoBlocks.push(rounded(logo, [p[0], p[1], 0], [1.5, 1.5, 1.5], BRAND[i], { emissive: .12 })));
+    const logoRing = torus(logo, 3.1, .012, '#ffffff', .3); logoRing.material.transparent = true; logoRing.material.depthWrite = false;
+    const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(.9, .28, 180, 24), new THREE.MeshStandardMaterial({ color: '#00A4EF', metalness: .75, roughness: .2, emissive: '#0060b0', emissiveIntensity: .6 }));
+    knot.position.set(-5.4, -4.6, -2); home.add(knot);
+    const ico = new THREE.Mesh(new THREE.IcosahedronGeometry(1.4, 3), new THREE.MeshStandardMaterial({ color: '#8B5CF6', metalness: .3, roughness: .2, emissive: '#4c1d95', emissiveIntensity: .7 }));
+    ico.position.set(5.4, -8.4, -3); home.add(ico);
+    const octa = new THREE.Mesh(new THREE.OctahedronGeometry(1.3), basic('#7FBA00', { wireframe: true }));
+    octa.position.set(-5, -11.8, -2.5); home.add(octa);
+    const miniLogo = new THREE.Group(); miniLogo.position.set(5, -14.8, -2); miniLogo.scale.setScalar(.55); home.add(miniLogo);
+    tilePositions.forEach((p, i) => rounded(miniLogo, [p[0], p[1], 0], [1.5, 1.5, 1.5], BRAND[i], { emissive: .3 }));
+
+    const events = groups.events;
+    const tickets = new THREE.Group(); events.add(tickets);
+    for (let i = 0; i < 9; i++) {
+      const g = new THREE.Group(); g.rotation.y = i / 9 * Math.PI * 2; tickets.add(g);
+      const card = rounded(g, [0, Math.sin(i * 1.7) * .4, 4], [1.5, 2.1, .05], BRAND[i % 4], { emissive: .55, metalness: .4, roughness: .35, opacity: .88 });
+      card.material.side = THREE.DoubleSide;
+    }
+
+    const team = groups.team;
+    const nodePoints = [];
+    for (let i = 0; i < 38; i++) {
+      const r = 2 + Math.random() * 2.8, theta = Math.random() * Math.PI * 2, phi = Math.acos(2 * Math.random() - 1);
+      nodePoints.push(new THREE.Vector3(r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi)));
+    }
+    const linePositions = [];
+    for (let i = 0; i < nodePoints.length; i++) for (let j = i + 1; j < nodePoints.length; j++) if (nodePoints[i].distanceTo(nodePoints[j]) < 2.5) linePositions.push(...nodePoints[i].toArray(), ...nodePoints[j].toArray());
+    const linesGeo = new THREE.BufferGeometry(); linesGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+    team.add(new THREE.LineSegments(linesGeo, new THREE.LineBasicMaterial({ color: '#7fcbff', transparent: true, opacity: .34 })));
+    nodePoints.forEach((p, i) => {
+      const node = new THREE.Mesh(new THREE.SphereGeometry(.09 + (i % 5) * .03, 12, 12), basic(BRAND[i % 4], { additive: true }));
+      node.position.copy(p); team.add(node);
+    });
+
+    const sponsors = groups.sponsors;
+    const crystals = [];
+    for (let i = 0; i < 9; i++) {
+      const mesh = new THREE.Mesh(i % 2 ? new THREE.OctahedronGeometry(.5 + (i % 3) * .35) : new THREE.IcosahedronGeometry(.5 + (i % 3) * .35), new THREE.MeshPhysicalMaterial({ color: BRAND[i % 4], emissive: BRAND[i % 4], emissiveIntensity: .25, metalness: .6, roughness: .12, clearcoat: 1, flatShading: true }));
+      mesh.position.set((.12 + ((i * .618) % 1) * .34) * 14, ((i * .37) % 1 - .5) * 7, -1 - (i % 4));
+      sponsors.add(mesh); crystals.push(mesh);
+    }
+
+    const community = groups.community;
+    const globe = new THREE.Group(); community.add(globe);
+    const globeWire = new THREE.Mesh(new THREE.SphereGeometry(2.4, 28, 20), basic('#4ADE80', { wireframe: true, opacity: .18 }));
+    globeWire.material.depthWrite = false; globe.add(globeWire);
+    const globeDotsPos = new Float32Array(600 * 3);
+    for (let i = 0; i < 600; i++) {
+      const phi = Math.acos(2 * Math.random() - 1), theta = Math.random() * Math.PI * 2;
+      globeDotsPos.set([2.5 * Math.sin(phi) * Math.cos(theta), 2.5 * Math.cos(phi), 2.5 * Math.sin(phi) * Math.sin(theta)], i * 3);
+    }
+    const globeDotsGeo = new THREE.BufferGeometry(); globeDotsGeo.setAttribute('position', new THREE.BufferAttribute(globeDotsPos, 3));
+    globe.add(new THREE.Points(globeDotsGeo, new THREE.PointsMaterial({ color: '#b9f6ca', size: .06, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })));
+    const satellites = [];
+    for (let i = 0; i < 3; i++) {
+      const orbit = new THREE.Group(); orbit.rotation.set(i * 1.05, 0, i * .7); globe.add(orbit);
+      torus(orbit, 3.1 + i * .25, .012, BRAND[i + 1], .5);
+      const sat = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 16), basic(BRAND[i + 1], { additive: true }));
+      sat.position.x = 3.1 + i * .25; orbit.add(sat); satellites.push(orbit);
+    }
+
+    const portal = groups.portal;
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(.8, 1), basic('#8fd0ff', { wireframe: true }));
+    portal.add(core);
+    const portalRings = [1.6, 2.2, 2.8, 3.4, 4].map((r, i) => torus(portal, r, .018, BRAND[i % 4]));
+
+    for (const [name, group] of Object.entries(groups)) group.visible = name === mode;
+    document.querySelectorAll('.scene-button').forEach((button) => button.addEventListener('click', () => setMode(button.dataset.scene)));
+    function setMode(name) {
+      if (!groups[name]) return;
+      mode = name; state.warp = 1;
+      const palette = PALETTES[isDay ? 'day' : 'night'][name];
+      activeColorA.set(palette[0]); activeColorB.set(palette[1]);
+      for (const [groupName, group] of Object.entries(groups)) group.visible = groupName === name;
+      document.querySelectorAll('.scene-button').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.scene === name)));
+      const [eyebrow, title, description] = copy[name];
+      document.querySelector('#eyebrow').textContent = eyebrow;
+      document.querySelector('#title').textContent = title;
+      document.querySelector('#description').textContent = description;
+    }
+    document.querySelector('#theme').addEventListener('click', (event) => {
+      isDay = !isDay;
+      const palette = PALETTES[isDay ? 'day' : 'night'][mode];
+      activeColorA.set(palette[0]); activeColorB.set(palette[1]);
+      document.body.classList.toggle('day', isDay);
+      event.currentTarget.textContent = isDay ? '☾ Night mode' : '☼ Day mode';
+      event.currentTarget.setAttribute('aria-pressed', String(isDay));
+      celestial.material.blending = isDay ? THREE.NormalBlending : THREE.AdditiveBlending;
+      blueLight.intensity = isDay ? 18 : 60; goldLight.intensity = isDay ? 10 : 35;
+      keyLight.intensity = isDay ? 2.8 : 2.2;
+    });
+    document.querySelector('#quality').addEventListener('click', (event) => {
+      quality = quality === 'high' ? 'low' : 'high';
+      event.currentTarget.textContent = quality === 'high' ? '✦ High detail' : '◌ Low detail';
+      event.currentTarget.setAttribute('aria-pressed', String(quality === 'high'));
+      renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 1.6 : 1));
+      composer.setPixelRatio(renderer.getPixelRatio());
+      composer.setSize(innerWidth, innerHeight);
+      waves.forEach(({ material }) => { material.uniforms.pixelRatio.value = renderer.getPixelRatio(); });
+      stars.material.size = quality === 'high' ? .055 : .04;
+    });
+    document.querySelector('#quality').textContent = quality === 'high' ? '✦ High detail' : '◌ Low detail';
+    document.querySelector('#quality').setAttribute('aria-pressed', String(quality === 'high'));
+    const onPointer = (event) => { pointer.x = (event.clientX / innerWidth - .5) * 2; pointer.y = (event.clientY / innerHeight - .5) * 2; };
+    addEventListener('pointermove', onPointer, { passive: true });
+    addEventListener('wheel', (event) => { state.progress = THREE.MathUtils.clamp(state.progress + event.deltaY / 2400, 0, 1); }, { passive: true });
+    addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'PageDown') state.progress = Math.min(1, state.progress + .08);
+      if (event.key === 'ArrowUp' || event.key === 'PageUp') state.progress = Math.max(0, state.progress - .08);
+    });
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 1.6 : 1));
+      renderer.setSize(innerWidth, innerHeight);
+      composer.setPixelRatio(renderer.getPixelRatio());
+      composer.setSize(innerWidth, innerHeight);
+      waves.forEach(({ material }) => { material.uniforms.pixelRatio.value = renderer.getPixelRatio(); });
+    });
+    function frame() {
+      requestAnimationFrame(frame);
+      const dt = reduceMotion ? 0 : Math.min(clock.getDelta(), .05);
+      const elapsed = reduceMotion ? 0 : clock.elapsedTime;
+      state.day = reduceMotion ? Number(isDay) : damp(state.day, isDay ? 1 : 0, 3.5, dt);
+      const targetY = -state.progress * (mode === 'home' ? 16 : 7);
+      camera.position.y = damp(camera.position.y, targetY, 3.5, dt);
+      camera.position.x = damp(camera.position.x, pointer.x * .5, 2, dt);
+      camera.position.z = damp(camera.position.z, 9 - state.warp * 3.2, 5, dt);
+      camera.lookAt(camera.position.x * .15, camera.position.y, 0);
+      state.warp = Math.max(0, state.warp - dt * 1.4);
+      backgroundColor.copy(NIGHT).lerp(DAY, state.day);
+      sky.position.set(camera.position.x, camera.position.y, -46);
+      sky.material.uniforms.top.value.copy(NIGHT_TOP).lerp(DAY_TOP, state.day);
+      sky.material.uniforms.bottom.value.copy(NIGHT_BOTTOM).lerp(DAY_BOTTOM, state.day);
+      celestial.position.set(camera.position.x * .9 - camera.aspect * 12, camera.position.y * .92 + 12, -34);
+      celestial.scale.setScalar(.75 + .85 * state.day);
+      celestial.material.uniforms.tint.value.copy(MOON).lerp(SUN, state.day);
+      blueLight.color.set(isDay ? '#00A4EF' : '#00A4EF');
+
+      for (const { points, material, yOffset } of waves) {
+        material.uniforms.time.value += dt * (1 + state.warp * 6);
+        material.uniforms.dayMix.value = state.day;
+        material.uniforms.alpha.value = .7 - .2 * state.day;
+        material.uniforms.firstColor.value.lerp(activeColorA, Math.min(1, dt * 2));
+        material.uniforms.secondColor.value.lerp(activeColorB, Math.min(1, dt * 2));
+        material.blending = isDay ? THREE.NormalBlending : THREE.AdditiveBlending;
+        points.position.y = camera.position.y + yOffset;
+      }
+      stars.rotation.y = elapsed * .012;
+      stars.position.y = camera.position.y * .25;
+
+      const viewWidth = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+      const narrow = viewWidth < 9;
+      logo.position.set(narrow ? 0 : viewWidth * .36, narrow ? 1.4 : 1.9, narrow ? -3 : -1);
+      logo.scale.setScalar(narrow ? .7 : .95 * Math.min(1.25, viewWidth / 14));
+      logo.rotation.y = damp(logo.rotation.y, Math.sin(elapsed * .4) * .35 + pointer.x * .5, 3, dt);
+      logo.rotation.x = damp(logo.rotation.x, -pointer.y * .3 + Math.sin(elapsed * .3) * .1, 3, dt);
+      logoRing.rotation.z += dt * .2; logoRing.rotation.x += dt * .1;
+      logoBlocks.forEach((block, i) => {
+        const [x, y] = tilePositions[i], bob = Math.sin(elapsed * 1.2 + i) * .08;
+        block.position.set(x + Math.sin(elapsed * .6 + i) * .018, y + bob, Math.sin(elapsed + i * 1.7) * .15);
+        block.rotation.set(Math.sin(elapsed * .7 + i) * .08, Math.cos(elapsed * .6 + i) * .08, 0);
+      });
+      knot.rotation.set(elapsed * .2, elapsed * .35, elapsed * .18);
+      ico.rotation.set(elapsed * .17, elapsed * .24, 0); octa.rotation.y = elapsed * .22;
+      tickets.position.set(Math.min(viewWidth * .3, 5.5), .3, -3);
+      tickets.rotation.y += dt * (.25 + state.warp * 2);
+      tickets.rotation.x = damp(tickets.rotation.x, pointer.y * .2 - .12, 3, dt);
+      team.position.set(Math.min(viewWidth * .28, 5), 0, -2.5);
+      team.rotation.y += dt * .12; team.rotation.x = damp(team.rotation.x, pointer.y * .3, 3, dt);
+      crystals.forEach((crystal, i) => {
+        crystal.rotation.x += dt * (.25 + (i % 3) * .1);
+        crystal.rotation.y += dt * (.2 + (i % 4) * .08);
+        crystal.position.y += Math.sin(elapsed * (1 + (i % 3) * .4) + i) * dt * .32;
+      });
+      globe.position.set(Math.min(viewWidth * .28, 5), 0, -2.5);
+      globe.rotation.y += dt * .15; globe.rotation.x = damp(globe.rotation.x, pointer.y * .25, 3, dt);
+      satellites.forEach((sat, i) => { sat.rotation.y += dt * (.5 + i * .25); });
+      portal.position.set(Math.min(viewWidth * .28, 5), 0, -3);
+      portal.rotation.y = damp(portal.rotation.y, pointer.x * .5, 3, dt);
+      portal.rotation.x = damp(portal.rotation.x, pointer.y * .4, 3, dt);
+      portalRings.forEach((ring, i) => { ring.rotation.x += dt * (.15 + i * .07); ring.rotation.y += dt * (.1 + i * .05); });
+      if (quality === 'high' && !isDay) composer.render();
+      else renderer.render(scene, camera);
+    }
+    frame();
+    if (reduceMotion) document.querySelector('.hint').textContent = 'Use the scene controls below to explore the background';
+  </script>
+</body>
+</html>
